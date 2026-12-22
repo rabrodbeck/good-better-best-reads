@@ -47,8 +47,8 @@ export function isAllowedHost(host: string | null | undefined): boolean {
     return true;
   }
 
-  // Allow custom production domain
-  if (/^(www\.)?tbrscout\.com$/.test(normalized)) {
+  // Allow custom production domains (GoodBetterBestReads / GBBReads + legacy TBRScout)
+  if (/^(www\.)?(goodbetterbestreads|gbbreads|tbrscout)\.com$/.test(normalized)) {
     return true;
   }
 

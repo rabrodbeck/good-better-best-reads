@@ -292,7 +292,7 @@ export function NotificationSettingsCard() {
             <div>
               <p className="font-semibold">Web Push Not Supported on this Browser</p>
               <p className="mt-0.5 opacity-90">
-                On iOS, install TBRScout to your Home Screen via Safari (Share → &quot;Add to Home Screen&quot;) to enable Apple APNs push notifications.
+                On iOS, install GoodBetterBestReads to your Home Screen via Safari (Share → &quot;Add to Home Screen&quot;) to enable Apple APNs push notifications.
               </p>
             </div>
           </div>

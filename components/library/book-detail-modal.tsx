@@ -390,7 +390,7 @@ export function BookDetailModal({
                   <span>Remove this book from your library?</span>
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  This will remove your rating and shelf record from TBRScout.
+                  This will remove your rating and shelf record from GoodBetterBestReads.
                 </p>
                 <div className="flex items-center gap-2 pt-1">
                   <Button

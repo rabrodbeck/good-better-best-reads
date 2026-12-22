@@ -47,7 +47,7 @@ async function fetchOpenLibrarySubjects(title: string, author: string): Promise<
   try {
     const q = encodeURIComponent(`${title} ${author}`);
     const url = `https://openlibrary.org/search.json?q=${q}&fields=title,author_name,subject&limit=1`;
-    const res = await fetch(url, { headers: { "User-Agent": "TBRScout/1.0" } });
+    const res = await fetch(url, { headers: { "User-Agent": "GoodBetterBestReads/1.0" } });
     if (!res.ok) return [];
 
     const data = await res.json();

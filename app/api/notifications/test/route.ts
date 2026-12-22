@@ -30,9 +30,9 @@ export async function POST(req: Request) {
     const { subscription } = body;
 
     const testPayload = {
-      title: "☕ TBRScout Notification Test",
+      title: "☕ GoodBetterBestReads Notification Test",
       body: "Push notifications are working perfectly on this device!",
-      tag: "tbrscout-test",
+      tag: "gbbreads-test",
       data: {
         url: "/profile",
         testedAt: new Date().toISOString(),

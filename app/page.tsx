@@ -35,20 +35,23 @@ export default function HomePage() {
             className="mb-6 px-3 py-1 text-xs sm:text-sm font-medium gap-1.5 shadow-xs"
           >
             <Sparkles className="size-3.5 text-primary" />
-            <span>Your In-Store Reading Concierge & TBR Curator</span>
+            <span>AI-Powered Book Discovery &amp; Taste Profiling</span>
           </Badge>
 
           {/* Main Title */}
           <h1 className="max-w-4xl text-4xl font-extrabold tracking-tight sm:text-6xl lg:text-7xl">
-            Scout your next read <br />
+            Good, better, best. <br />
             <span className="bg-linear-to-r from-primary via-primary/80 to-emerald-500 bg-clip-text text-transparent">
-              before you buy.
+              Never let your reading list rest.
             </span>
           </h1>
 
           {/* Subtitle */}
           <p className="mt-6 max-w-2xl text-base sm:text-lg text-muted-foreground leading-relaxed">
-            Scan barcodes right in the bookstore aisle, match books against your unique Reading DNA, and get instant librarian verdicts so you never regret a purchase.
+            Transform years of latent reading history into an active Personal
+            Librarian. Scan barcodes in-store, discover titles that match your
+            exact tropes, pacing, and emotional tone—moving far beyond
+            whole-star ratings and generic bestseller lists.
           </p>
 
           {/* CTAs */}
@@ -94,7 +97,7 @@ export default function HomePage() {
       <section className="container mx-auto max-w-6xl px-4 py-16 sm:px-6 border-t border-border/40">
         <div className="text-center mb-12">
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
-            How TBRScout Works
+            How GoodBetterBestReads Works
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
             A 100% free-tier architecture designed for readers, by voracious

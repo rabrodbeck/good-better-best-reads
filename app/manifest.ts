@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "TBRScout",
-    short_name: "TBRScout",
+    name: "GoodBetterBestReads",
+    short_name: "GBBReads",
     description:
-      "Scan barcodes, discover reading DNA, and scout books for your TBR stack.",
+      "Your AI-powered Personal Librarian, Reading DNA, and in-store barcode scanner.",
     start_url: "/",
     display: "standalone",
     background_color: "#070a12",

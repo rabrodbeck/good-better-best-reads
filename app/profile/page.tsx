@@ -21,7 +21,7 @@ import { NotificationSettingsCard } from "@/components/profile/notification-sett
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Profile & Settings | TBRScout",
+  title: "Profile & Settings | GoodBetterBestReads",
   description: "Manage your reading profile, goals, and notification preferences.",
 };
 

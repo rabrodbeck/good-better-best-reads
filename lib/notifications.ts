@@ -198,7 +198,7 @@ export async function createAndDispatchNotification(
     body: payload.body,
     icon: "/icon",
     badge: "/icon",
-    tag: payload.tag || `tbrscout-${payload.type}`,
+    tag: payload.tag || `gbbreads-${payload.type}`,
     data: {
       url: payload.data?.url || "/library",
       type: payload.type,
@@ -269,7 +269,7 @@ export async function sendDirectPush(
     body: payload.body,
     icon: "/icon",
     badge: "/icon",
-    tag: payload.tag || "tbrscout-test",
+    tag: payload.tag || "gbbreads-test",
     data: {
       url: payload.data?.url || "/profile",
       ...payload.data,

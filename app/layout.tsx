@@ -25,42 +25,42 @@ export const viewport: Viewport = {
 const appBaseUrl =
   process.env.NEXT_PUBLIC_APP_URL ||
   process.env.NEXT_PUBLIC_SITE_URL ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://tbrscout.vercel.app");
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://goodbetterbestreads.vercel.app");
 
 export const metadata: Metadata = {
   metadataBase: new URL(appBaseUrl),
   title: {
-    default: "TBRScout — Scout Your Next Read Before You Buy",
-    template: "%s | TBRScout",
+    default: "GoodBetterBestReads — Good, Better, Best. Never Let Your Reading List Rest.",
+    template: "%s | GoodBetterBestReads",
   },
   description:
-    "Your in-store reading concierge. Scan barcodes, match your taste DNA, and check series order before buying.",
-  applicationName: "TBRScout",
+    "Your AI-powered Personal Librarian & Reading Concierge. Scan barcodes, discover your Reading DNA, and manage your shelves.",
+  applicationName: "GoodBetterBestReads",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "TBRScout",
+    title: "GBBReads",
   },
   openGraph: {
     type: "website",
-    siteName: "TBRScout",
-    title: "TBRScout — Scout Your Next Read Before You Buy",
+    siteName: "GoodBetterBestReads",
+    title: "GoodBetterBestReads — Good, Better, Best. Never Let Your Reading List Rest.",
     description:
-      "Your in-store reading concierge. Scan barcodes, match your taste DNA, and scout books for your TBR stack.",
+      "Your AI-powered Personal Librarian & Reading Concierge. Scan barcodes, discover your Reading DNA, and manage your shelves.",
     images: [
       {
         url: "/api/og/reading-dna",
         width: 1200,
         height: 630,
-        alt: "TBRScout — Reading DNA",
+        alt: "GoodBetterBestReads — Reading DNA",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "TBRScout — Scout Your Next Read Before You Buy",
+    title: "GoodBetterBestReads — Good, Better, Best. Never Let Your Reading List Rest.",
     description:
-      "Your in-store reading concierge. Scan barcodes, match your taste DNA, and scout books for your TBR stack.",
+      "Your AI-powered Personal Librarian & Reading Concierge. Scan barcodes, discover your Reading DNA, and manage your shelves.",
     images: ["/api/og/reading-dna"],
   },
 };

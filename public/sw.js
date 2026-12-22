@@ -1,6 +1,6 @@
 /**
- * Service Worker for TBRScout PWA
- * Version: tbrscout-pwa-v1
+ * Service Worker for GoodBetterBestReads (GBBReads) PWA
+ * Version: gbbreads-pwa-v1
  * 
  * Comprehensive Offline Support:
  * 1. Network-first with cache fallback for /api/library, /api/insights, /api/goals.
@@ -10,7 +10,7 @@
  * 4. Automatic purge of older cache versions.
  */
 
-const CACHE_NAME = "tbrscout-pwa-v1";
+const CACHE_NAME = "gbbreads-pwa-v1";
 
 const PRECACHE_URLS = [
   "/manifest.webmanifest",
@@ -213,7 +213,7 @@ const OFFLINE_HTML_SHELL = `<!DOCTYPE html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>My Shelves (Offline) | TBRScout</title>
+  <title>My Shelves (Offline) | GoodBetterBestReads</title>
   <style>
     :root {
       --bg: #09090b;
@@ -445,7 +445,7 @@ const OFFLINE_HTML_SHELL = `<!DOCTYPE html>
         <path d="M6 6h10"/>
         <path d="M6 10h10"/>
       </svg>
-      <span>TBRScout</span>
+      <span>GoodBetterBestReads</span>
     </div>
     <div class="badge-offline">
       <span style="width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; display: inline-block;"></span>
@@ -575,7 +575,7 @@ self.addEventListener("push", (event) => {
   if (!event.data) return;
 
   let payload = {
-    title: "TBRScout Alert",
+    title: "GoodBetterBestReads Alert",
     body: "You have a new reading notification.",
     icon: "/icon",
     badge: "/icon",
@@ -588,12 +588,12 @@ self.addEventListener("push", (event) => {
     payload.body = event.data.text();
   }
 
-  const title = payload.title || "TBRScout";
+  const title = payload.title || "GoodBetterBestReads";
   const options = {
     body: payload.body || "",
     icon: payload.icon || "/icon",
     badge: payload.badge || "/icon",
-    tag: payload.tag || "tbrscout-alert",
+    tag: payload.tag || "gbbreads-alert",
     renotify: true,
     data: payload.data || { url: "/library" },
   };

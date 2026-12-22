@@ -1,6 +1,6 @@
 # Walkthrough: Library Export to CSV/JSON (Issue #5)
 
-We have implemented complete data portability for TBRScout, giving readers one-click exports of their entire book catalog, reading logs, ratings, and AI Taste Profile in both industry-standard CSV (Goodreads/StoryGraph compatible) and full JSON backup formats.
+We have implemented complete data portability for GoodBetterBestReads, giving readers one-click exports of their entire book catalog, reading logs, ratings, and AI Taste Profile in both industry-standard CSV (Goodreads/StoryGraph compatible) and full JSON backup formats.
 
 ---
 
@@ -13,11 +13,11 @@ We have implemented complete data portability for TBRScout, giving readers one-c
     - Queries all books cataloged by the authenticated user across `user_books` and `books`.
     - Formats all rows using official Goodreads export column definitions (`Book Id`, `Title`, `Author`, `ISBN`, `ISBN13`, `My Rating`, `Number of Pages`, `Year Published`, `Date Read`, `Date Added`, `Exclusive Shelf`, `My Review`, `Read Count`, etc.).
     - Serializes via `Papa.unparse` with proper quoting and escaping.
-    - Sends `Content-Type: text/csv; charset=utf-8` and dynamic `Content-Disposition` attachment filename: `tbrscout-library-YYYY-MM-DD.csv`.
+    - Sends `Content-Type: text/csv; charset=utf-8` and dynamic `Content-Disposition` attachment filename: `gbbreads-library-YYYY-MM-DD.csv`.
     - 100% compatible for instant import into **Goodreads** and **StoryGraph**.
   - `GET /api/library/export?format=json`:
     - Generates a full archive containing user details, reading goals, current streaks, comprehensive book metadata (genres, descriptions, cover URLs, notes), and the user's complete **768-dimensional Reading Taste Archetype** (archetype name, summary, pacing, tone, loved tropes, dealbreakers).
-    - Sends `Content-Type: application/json; charset=utf-8` with filename `tbrscout-library-YYYY-MM-DD.json`.
+    - Sends `Content-Type: application/json; charset=utf-8` with filename `gbbreads-library-YYYY-MM-DD.json`.
 
 ### 2. Export Dialog Modal
 - **Location:** [`components/library/export-modal.tsx`](file:///c:/Users/Ryan/Documents/GitHub/tbr-scout/components/library/export-modal.tsx)
