@@ -680,6 +680,25 @@ export default function LibraryPage() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
+  const handleCoverChange = (book: BookDetailItem, newCoverUrl: string, updated: boolean) => {
+    setBooks((prev) => {
+      const next = prev.map((b) =>
+        b.id === book.id || b.book_id === book.book_id
+          ? { ...b, cover_url: newCoverUrl }
+          : b
+      );
+      saveOfflineLibrary(next);
+      return next;
+    });
+    setSelectedBook((prev) => (prev ? { ...prev, cover_url: newCoverUrl } : null));
+    setToastMessage(
+      updated
+        ? `Updated cover art for "${book.title}"!`
+        : `Cover art for "${book.title}" is already up to date.`
+    );
+    setTimeout(() => setToastMessage(null), 3500);
+  };
+
   const handleBookDeleted = (deletedBook: BookDetailItem) => {
     setBooks((prev) => prev.filter((b) => b.id !== deletedBook.id));
     setToastMessage(`Removed "${deletedBook.title}" from your library.`);
@@ -1563,6 +1582,7 @@ export default function LibraryPage() {
         onShelfChange={handleModalShelfChange}
         onRatingChange={handleModalRatingChange}
         onOwnershipChange={handleOwnershipChange}
+        onCoverChange={handleCoverChange}
         onBookDeleted={handleBookDeleted}
         onRecommend={(b) => {
           setRecommendBook({

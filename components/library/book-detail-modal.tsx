@@ -19,6 +19,7 @@ import {
   Loader2,
   ExternalLink,
   Bookmark,
+  RefreshCw,
 } from "lucide-react";
 import {
   Dialog,
@@ -57,6 +58,7 @@ interface BookDetailModalProps {
   onShelfChange?: (book: BookDetailItem, newShelf: BookDetailItem["shelf"]) => void;
   onRatingChange?: (book: BookDetailItem, newRating: number | null) => void;
   onOwnershipChange?: (book: BookDetailItem, isOwned: boolean) => void;
+  onCoverChange?: (book: BookDetailItem, newCoverUrl: string, updated: boolean) => void;
   onBookDeleted?: (book: BookDetailItem) => void;
   onRecommend?: (book: BookDetailItem) => void;
 }
@@ -68,6 +70,7 @@ export function BookDetailModal({
   onShelfChange,
   onRatingChange,
   onOwnershipChange,
+  onCoverChange,
   onBookDeleted,
   onRecommend,
 }: BookDetailModalProps) {
@@ -77,18 +80,34 @@ export function BookDetailModal({
   const [imgError, setImgError] = React.useState(false);
   const [isOwned, setIsOwned] = React.useState(Boolean(book?.is_owned));
   const [isUpdatingOwnership, setIsUpdatingOwnership] = React.useState(false);
+  const [coverUrl, setCoverUrl] = React.useState<string | null>(book?.cover_url ?? null);
+  const [isRefreshingCover, setIsRefreshingCover] = React.useState(false);
+  const [coverFeedback, setCoverFeedback] = React.useState<{
+    type: "success" | "info" | "error";
+    text: string;
+  } | null>(null);
 
   React.useEffect(() => {
     setShowDeleteConfirm(false);
     setDeleteError(null);
     setImgError(false);
+    setIsRefreshingCover(false);
+    setCoverFeedback(null);
+  }, [book?.id, open]);
+
+  React.useEffect(() => {
     setIsOwned(Boolean(book?.is_owned));
-  }, [book, open]);
+  }, [book?.id, book?.is_owned]);
+
+  React.useEffect(() => {
+    setCoverUrl(book?.cover_url ?? null);
+    setImgError(false);
+  }, [book?.id, book?.cover_url]);
 
   const optimizedCoverUrl = React.useMemo(() => {
-    if (!book?.cover_url) return null;
-    return book.cover_url.replace(/-M\.jpg(\?.*)?$/, "-L.jpg$1");
-  }, [book?.cover_url]);
+    if (!coverUrl) return null;
+    return coverUrl.replace(/-M\.jpg(\?.*)?$/, "-L.jpg$1");
+  }, [coverUrl]);
 
   if (!book) return null;
 
@@ -150,6 +169,48 @@ export function BookDetailModal({
     }
   };
 
+  const handleRefreshCover = async () => {
+    if (!book || isRefreshingCover) return;
+    setIsRefreshingCover(true);
+    setCoverFeedback(null);
+
+    try {
+      const res = await fetch("/api/books/refresh-cover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ book_id: book.book_id }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to refresh cover art");
+      }
+
+      if (data.success && data.cover_url) {
+        setCoverUrl(data.cover_url);
+        setImgError(false);
+        onCoverChange?.(book, data.cover_url, Boolean(data.updated));
+        setCoverFeedback({
+          type: data.updated ? "success" : "info",
+          text: data.updated ? "Cover updated!" : "Already up to date",
+        });
+      } else {
+        setCoverFeedback({
+          type: "info",
+          text: data.message || "No cover art found",
+        });
+      }
+    } catch (err: any) {
+      setCoverFeedback({
+        type: "error",
+        text: err.message || "Refresh failed",
+      });
+    } finally {
+      setIsRefreshingCover(false);
+    }
+  };
+
   const shelves: Array<{ key: BookDetailItem["shelf"]; label: string; activeClass: string }> = [
     { key: "to-read", label: "Want to Read", activeClass: "bg-blue-500/15 border-blue-500 text-blue-600 dark:text-blue-400 font-bold" },
     { key: "currently-reading", label: "Reading Now", activeClass: "bg-emerald-500/15 border-emerald-500 text-emerald-600 dark:text-emerald-400 font-bold" },
@@ -167,22 +228,55 @@ export function BookDetailModal({
         {/* Modal Header Cover & Metadata */}
         <div className="relative p-5 sm:p-6 bg-gradient-to-b from-muted/50 via-card/80 to-card border-b border-border/40">
           <div className="flex gap-4 sm:gap-5 items-start">
-            {/* Large Cover Art */}
-            <div className="relative w-28 sm:w-32 aspect-2/3 shrink-0 rounded-xl overflow-hidden border border-border/60 shadow-md bg-muted/40">
-              {optimizedCoverUrl && !imgError ? (
-                <Image
-                  src={optimizedCoverUrl}
-                  alt={book.title}
-                  fill
-                  sizes="128px"
-                  unoptimized={isSpeculativeIsbn}
-                  className="object-cover"
-                  onError={() => setImgError(true)}
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center p-3 text-center text-xs text-muted-foreground bg-muted">
-                  {book.title}
-                </div>
+            {/* Large Cover Art & Refresh Action */}
+            <div className="flex flex-col items-center gap-1.5 shrink-0 w-28 sm:w-32">
+              <div className="relative w-full aspect-2/3 rounded-xl overflow-hidden border border-border/60 shadow-md bg-muted/40">
+                {optimizedCoverUrl && !imgError ? (
+                  <Image
+                    src={optimizedCoverUrl}
+                    alt={book.title}
+                    fill
+                    sizes="128px"
+                    unoptimized={isSpeculativeIsbn}
+                    className="object-cover"
+                    onError={() => setImgError(true)}
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center p-3 text-center text-xs text-muted-foreground bg-muted">
+                    {book.title}
+                  </div>
+                )}
+
+                {isRefreshingCover && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-background/70 backdrop-blur-xs">
+                    <Loader2 className="size-5 text-primary animate-spin" />
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleRefreshCover}
+                disabled={isRefreshingCover}
+                className="inline-flex items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors py-0.5 cursor-pointer"
+                title="Re-fetch cover art from catalog sources"
+              >
+                <RefreshCw className={`size-3 ${isRefreshingCover ? "animate-spin" : ""}`} />
+                <span>{isRefreshingCover ? "Refreshing..." : "Refresh Cover"}</span>
+              </button>
+
+              {coverFeedback && (
+                <span
+                  className={`text-[10px] text-center leading-tight font-medium ${
+                    coverFeedback.type === "success"
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : coverFeedback.type === "error"
+                      ? "text-rose-500"
+                      : "text-muted-foreground"
+                  }`}
+                >
+                  {coverFeedback.text}
+                </span>
               )}
             </div>
 

@@ -174,22 +174,54 @@ export async function fetchGoodreadsCoverBySearch(
 
   try {
     const searchUrl = `https://www.goodreads.com/search?q=${query}`;
-    const { stdout } = await execFileAsync(
-      "curl.exe",
-      [
-        "-s",
-        "-L",
-        "-A",
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        searchUrl,
-      ],
-      { timeout: 6000 }
-    );
+    let html = "";
 
-    // 1. Parse individual result rows (<tr itemscope itemtype="http://schema.org/Book">)
+    // 1. Attempt standard fetch first (works on Linux/Vercel serverless where curl.exe is unavailable)
+    try {
+      const res = await fetch(searchUrl, {
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+          Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+          "Accept-Language": "en-US,en;q=0.9",
+        },
+        signal: AbortSignal.timeout(4500),
+      });
+      if (res.ok) {
+        html = await res.text();
+      }
+    } catch {
+      // Fall through to curl fallback
+    }
+
+    // 2. Fallback: curl child process (bypasses Node TLS JA3 fingerprinting on local Windows dev)
+    if (!html || !html.includes("bookCover")) {
+      try {
+        const { stdout } = await execFileAsync(
+          "curl.exe",
+          [
+            "-s",
+            "-L",
+            "-A",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            searchUrl,
+          ],
+          { timeout: 6000 }
+        );
+        if (stdout) {
+          html = stdout;
+        }
+      } catch {
+        // Non-fatal on Linux/serverless environments without curl.exe
+      }
+    }
+
+    if (!html) return null;
+
+    // 3. Parse individual result rows (<tr itemscope itemtype="http://schema.org/Book">)
     // to filter out SuperSummary, study guides, and ensure author/title match
     const rowRegex = /<tr\s+itemscope\s+itemtype=["']http:\/\/schema\.org\/Book["']>([\s\S]*?)<\/tr>/gi;
-    const rows = [...stdout.matchAll(rowRegex)];
+    const rows = [...html.matchAll(rowRegex)];
 
     for (const match of rows) {
       const rowHtml = match[1];
@@ -226,8 +258,8 @@ export async function fetchGoodreadsCoverBySearch(
       }
     }
 
-    // 2. Fallback: Search-wide image scan skipping known bad cover IDs
-    const imgMatches = [...stdout.matchAll(/class=["']bookCover["'][^>]*src=["']([^"']+)["']/gi)];
+    // 4. Fallback: Search-wide image scan skipping known bad cover IDs
+    const imgMatches = [...html.matchAll(/class=["']bookCover["'][^>]*src=["']([^"']+)["']/gi)];
     for (const m of imgMatches) {
       const src = m[1];
       if (src && !src.includes("nophoto") && (src.includes("gr-assets.com") || src.includes("amazon.com"))) {
@@ -300,53 +332,64 @@ export async function fetchAmazonIsbnCover(
 }
 
 /**
- * Tier 2: Fetch publisher cover art from Google Books API
+ * Tier 2: Fetch publisher cover art from Google Books API.
+ * Attempts direct ISBN lookup first, then falls back to title + author search
+ * (essential for newer 979-prefixed ISBNs or editions unindexed by ISBN).
  */
 export async function fetchGoogleBooksCover(
   title: string,
   author: string,
   isbn?: string | null
 ): Promise<string | null> {
-  try {
-    const apiKey = process.env.GOOGLE_BOOKS_API_KEY || process.env.GEMINI_API_KEY;
-    const keyParam = apiKey ? `&key=${apiKey}` : "";
+  const apiKey = process.env.GOOGLE_BOOKS_API_KEY || process.env.GEMINI_API_KEY;
+  const keyParam = apiKey ? `&key=${apiKey}` : "";
 
-    let query = "";
-    if (isbn && isbn.length >= 10) {
-      query = `isbn:${isbn.replace(/[^0-9X]/gi, "")}`;
-    } else {
-      const cleanTitle = cleanTitleForCoverSearch(title);
-      query = `intitle:${encodeURIComponent(cleanTitle)}+inauthor:${encodeURIComponent(author)}`;
-    }
+  const queryOnce = async (query: string): Promise<string | null> => {
+    try {
+      const res = await fetch(
+        `https://www.googleapis.com/books/v1/volumes?q=${query}&maxResults=1${keyParam}`,
+        {
+          signal: AbortSignal.timeout(5000),
+        }
+      );
 
-    const res = await fetch(
-      `https://www.googleapis.com/books/v1/volumes?q=${query}&maxResults=1${keyParam}`,
-      {
-        signal: AbortSignal.timeout(5000),
+      if (!res.ok) return null;
+
+      const data = await res.json();
+      const item = data.items?.[0];
+      const imageLinks = item?.volumeInfo?.imageLinks;
+
+      if (!imageLinks) return null;
+
+      const bestImg =
+        imageLinks.extraLarge ||
+        imageLinks.large ||
+        imageLinks.medium ||
+        imageLinks.thumbnail ||
+        imageLinks.smallThumbnail;
+
+      if (bestImg) {
+        // Upgrade HTTP to HTTPS and remove edge curl styling
+        return bestImg.replace(/^http:/, "https:").replace(/&edge=curl/, "");
       }
-    );
-
-    if (!res.ok) return null;
-
-    const data = await res.json();
-    const item = data.items?.[0];
-    const imageLinks = item?.volumeInfo?.imageLinks;
-
-    if (!imageLinks) return null;
-
-    const bestImg =
-      imageLinks.extraLarge ||
-      imageLinks.large ||
-      imageLinks.medium ||
-      imageLinks.thumbnail ||
-      imageLinks.smallThumbnail;
-
-    if (bestImg) {
-      // Upgrade HTTP to HTTPS and remove edge curl styling
-      return bestImg.replace(/^http:/, "https:").replace(/&edge=curl/, "");
+    } catch {
+      // Non-fatal if Google Books times out or quota is exceeded
     }
-  } catch {
-    // Non-fatal if Google Books times out or quota is exceeded
+    return null;
+  };
+
+  if (isbn && isbn.length >= 10) {
+    const cleanIsbn = isbn.replace(/[^0-9X]/gi, "");
+    const byIsbn = await queryOnce(`isbn:${cleanIsbn}`);
+    if (byIsbn) return byIsbn;
+  }
+
+  const cleanTitle = cleanTitleForCoverSearch(title);
+  if (cleanTitle) {
+    const titleAuthorQuery = author
+      ? `intitle:${encodeURIComponent(cleanTitle)}+inauthor:${encodeURIComponent(author)}`
+      : `intitle:${encodeURIComponent(cleanTitle)}`;
+    return queryOnce(titleAuthorQuery);
   }
 
   return null;

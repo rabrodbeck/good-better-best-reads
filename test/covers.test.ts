@@ -1,9 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   isBadCoverUrl,
   cleanTitleForCoverSearch,
   sanitizeAmazonCoverUrl,
   resolveBookCover,
+  fetchGoogleBooksCover,
   KNOWN_BAD_COVER_IDS,
   isStudyGuideOrJunk,
 } from "../services/books/cover-service";
@@ -144,5 +145,42 @@ describe("Cover Service - 3-Tier Resolution Engine", () => {
       expect(boxSetResult.coverUrl ?? "").not.toContain("196767944");
       expect(boxSetResult.coverUrl).toContain("1728259673");
     }, 15000);
+  });
+
+  describe("fetchGoogleBooksCover fallback", () => {
+    it("falls back to title + author query when ISBN lookup returns no cover (e.g. 979- ISBN)", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ items: [] }),
+        } as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({
+            items: [
+              {
+                volumeInfo: {
+                  imageLinks: {
+                    thumbnail: "http://books.google.com/books/content?id=abc&edge=curl",
+                  },
+                },
+              },
+            ],
+          }),
+        } as Response);
+
+      try {
+        const result = await fetchGoogleBooksCover(
+          "The Perfect Marriage",
+          "Jeneva Rose",
+          "9798874866358"
+        );
+        expect(fetchSpy).toHaveBeenCalledTimes(2);
+        expect(result).toBe("https://books.google.com/books/content?id=abc");
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
   });
 });
